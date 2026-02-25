@@ -5,12 +5,31 @@ const STORAGE_KEY = 'page-navigation-tab-groups'
 
 const DynamicRoutesContext = createContext(null)
 
+function migrateGroup(g) {
+  if (g.pages && Array.isArray(g.pages)) return g
+  if (g.pageKeys && Array.isArray(g.pageKeys)) {
+    return {
+      id: g.id,
+      pages: g.pageKeys.map((k) => {
+        const p = getPageByKey(k)
+        return {
+          pageKey: k,
+          path: p ? p.path.replace(/^\//, '') : k.toLowerCase(),
+          label: p ? p.label : k,
+        }
+      }),
+    }
+  }
+  return { id: g.id, pages: [] }
+}
+
 function loadTabGroups() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed : []
+    const list = Array.isArray(parsed) ? parsed : []
+    return list.map(migrateGroup)
   } catch {
     return []
   }
@@ -29,7 +48,7 @@ export function DynamicRoutesProvider({ children }) {
 
   const pageKeysInTabGroups = useMemo(() => {
     const set = new Set()
-    tabGroups.forEach((g) => g.pageKeys.forEach((k) => set.add(k)))
+    tabGroups.forEach((g) => (g.pages || []).forEach((p) => set.add(p.pageKey)))
     return set
   }, [tabGroups])
 
@@ -45,21 +64,37 @@ export function DynamicRoutesProvider({ children }) {
     const seen = new Set()
     const out = []
     tabGroups.forEach((g) =>
-      g.pageKeys.forEach((k) => {
-        const p = getPageByKey(k)
-        if (p && !seen.has(p.key)) {
-          seen.add(p.key)
-          out.push(p)
-        }
+      (g.pages || []).forEach((entry) => {
+        if (seen.has(entry.pageKey)) return
+        seen.add(entry.pageKey)
+        const p = getPageByKey(entry.pageKey)
+        if (p) out.push({ ...p, path: '/' + (entry.path || p.path).replace(/^\//, ''), label: entry.label || p.label })
       })
     )
     return out
   }, [tabGroups])
 
-  const addTabGroup = useCallback((pageKeys) => {
-    if (!pageKeys || pageKeys.length === 0) return
+  const addTabGroup = useCallback((pageKeysOrPages) => {
     const id = `tg-${Date.now()}`
-    setTabGroups((prev) => [...prev, { id, pageKeys }])
+    const pages = Array.isArray(pageKeysOrPages)
+      ? pageKeysOrPages.map((item) => {
+          if (typeof item === 'string') {
+            const p = getPageByKey(item)
+            return {
+              pageKey: item,
+              path: p ? p.path.replace(/^\//, '') : item.toLowerCase(),
+              label: p ? p.label : item,
+            }
+          }
+          return {
+            pageKey: item.pageKey,
+            path: (item.path || '').replace(/^\//, ''),
+            label: item.label || item.pageKey,
+          }
+        })
+      : []
+    if (pages.length === 0) return null
+    setTabGroups((prev) => [...prev, { id, pages }])
     return id
   }, [])
 
@@ -74,14 +109,14 @@ export function DynamicRoutesProvider({ children }) {
       prev
         .map((g) => ({
           ...g,
-          pageKeys: g.pageKeys.filter((k) => !set.has(k)),
+          pages: (g.pages || []).filter((p) => !set.has(p.pageKey)),
         }))
-        .filter((g) => g.pageKeys.length > 0)
+        .filter((g) => (g.pages || []).length > 0)
     )
   }, [])
 
   const getGroupByPageKey = useCallback(
-    (pageKey) => tabGroups.find((g) => g.pageKeys.includes(pageKey)),
+    (pageKey) => tabGroups.find((g) => (g.pages || []).some((p) => p.pageKey === pageKey)),
     [tabGroups]
   )
 

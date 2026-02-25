@@ -2,22 +2,7 @@ import { Outlet, NavLink } from 'react-router-dom'
 import { useDynamicRoutes } from '../context/DynamicRoutesContext'
 
 function Layout() {
-  const { tabGroups, getPageByKey } = useDynamicRoutes()
-
-  const dynamicNavPages = (() => {
-    const seen = new Set()
-    const out = []
-    tabGroups?.forEach((g) =>
-      (g.pageKeys || []).forEach((k) => {
-        const p = getPageByKey(k)
-        if (p && !seen.has(p.path)) {
-          seen.add(p.path)
-          out.push(p)
-        }
-      })
-    )
-    return out
-  })()
+  const { pagesInNav } = useDynamicRoutes()
 
   const linkClass = ({ isActive }) => (isActive ? 'link active' : 'link')
 
@@ -34,7 +19,7 @@ function Layout() {
           <NavLink to="/contact" className={linkClass}>
             Contact
           </NavLink>
-          {dynamicNavPages.map((p) => (
+          {pagesInNav.map((p) => (
             <NavLink key={p.key} to={p.path} className={linkClass} end={p.path !== '/'}>
               {p.label}
             </NavLink>

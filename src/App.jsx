@@ -19,14 +19,14 @@ function AppRoutes() {
         <Route path="contact" element={<Contact />} />
         <Route path="global-nav" element={<GlobalNavPage />} />
         {tabGroups.map((group) =>
-          group.pageKeys.map((pageKey) => {
-            const page = getPageByKey(pageKey)
+          (group.pages || []).map((entry) => {
+            const page = getPageByKey(entry.pageKey)
             if (!page) return null
-            const path = page.path.replace(/^\//, '') // strip leading slash for nested route
+            const path = (entry.path || page.path).replace(/^\//, '')
             const PageComponent = page.component
             return (
               <Route
-                key={`${group.id}-${pageKey}`}
+                key={`${group.id}-${entry.pageKey}`}
                 path={path}
                 element={<TabGroupLayout />}
               >

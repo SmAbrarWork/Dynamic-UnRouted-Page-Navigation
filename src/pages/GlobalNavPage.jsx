@@ -11,18 +11,21 @@ function GlobalNavPage() {
     getPageByKey,
   } = useDynamicRoutes()
 
-  const [addSelected, setAddSelected] = useState(new Set())
+  const [dropdownPageKey, setDropdownPageKey] = useState('')
+  const [elementName, setElementName] = useState('')
   const [removeSelected, setRemoveSelected] = useState(new Set())
   const [message, setMessage] = useState(null)
   const navigate = useNavigate()
 
-  const toggleAdd = (key) => {
-    setAddSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
+  const handleDropdownChange = (e) => {
+    const key = e.target.value
+    setDropdownPageKey(key)
+    if (key) {
+      const p = getPageByKey(key)
+      setElementName(p ? p.label : key)
+    } else {
+      setElementName('')
+    }
   }
 
   const toggleRemove = (key) => {
@@ -34,29 +37,28 @@ function GlobalNavPage() {
     })
   }
 
-  const selectAllAdd = () => {
-    if (addSelected.size === unroutedPages.length) setAddSelected(new Set())
-    else setAddSelected(new Set(unroutedPages.map((p) => p.key)))
-  }
-
   const selectAllRemove = () => {
     if (removeSelected.size === pagesInNav.length) setRemoveSelected(new Set())
     else setRemoveSelected(new Set(pagesInNav.map((p) => p.key)))
   }
 
   const handleAdd = () => {
-    if (addSelected.size === 0) {
-      setMessage({ type: 'error', text: 'Select at least one page to add.' })
+    if (!dropdownPageKey.trim()) {
+      setMessage({ type: 'error', text: 'Select a page from the dropdown.' })
       return
     }
-    const keys = Array.from(addSelected)
-    addTabGroup(keys)
+    const p = getPageByKey(dropdownPageKey)
+    const path = p ? p.path.replace(/^\//, '') : dropdownPageKey.toLowerCase()
+    const label = elementName.trim() || p?.label || dropdownPageKey
+    addTabGroup([{ pageKey: dropdownPageKey, path, label }])
     setMessage({
       type: 'success',
-      text: `Added ${keys.length} page${keys.length > 1 ? 's' : ''} to the navigation.`,
-      pageKeys: keys,
+      text: `Added "${label}" to the navigation.`,
+      pageKeys: [dropdownPageKey],
+      navigatePath: '/' + path,
     })
-    setAddSelected(new Set())
+    setDropdownPageKey('')
+    setElementName('')
   }
 
   const handleRemove = () => {
@@ -79,7 +81,7 @@ function GlobalNavPage() {
       <header className="manage-page-header">
         <h1 className="manage-page-title">Manage pages</h1>
         <p className="manage-page-subtitle">
-          Add or remove pages from the main navigation. Changes appear in the top bar immediately.
+          Add or remove pages from the main navigation. Assign a display name when adding.
         </p>
       </header>
 
@@ -89,21 +91,15 @@ function GlobalNavPage() {
           role="alert"
         >
           <span className="manage-message-text">{message.text}</span>
-          {message.pageKeys?.length > 0 && (
+          {message.pageKeys?.length > 0 && message.navigatePath && (
             <div className="manage-message-actions">
-              {message.pageKeys.map((key) => {
-                const p = getPageByKey(key)
-                return p ? (
-                  <button
-                    key={key}
-                    type="button"
-                    className="manage-message-btn"
-                    onClick={() => navigate(p.path)}
-                  >
-                    Open {p.label}
-                  </button>
-                ) : null
-              })}
+              <button
+                type="button"
+                className="manage-message-btn"
+                onClick={() => navigate(message.navigatePath)}
+              >
+                Open page
+              </button>
             </div>
           )}
           <button
@@ -122,52 +118,53 @@ function GlobalNavPage() {
           <div className="manage-section-head">
             <h2 className="manage-section-title">Add to navigation</h2>
             <p className="manage-section-desc">
-              These pages exist in the app but are not in the top bar yet.
+              Choose an unrouted page from the dropdown, set the display name, then add it to the tab bar.
             </p>
-            {unroutedPages.length > 0 && (
-              <div className="manage-section-toolbar">
-                <button
-                  type="button"
-                  className="manage-btn manage-btn--secondary"
-                  onClick={selectAllAdd}
-                >
-                  {addSelected.size === unroutedPages.length ? 'Deselect all' : 'Select all'}
-                </button>
-                <button
-                  type="button"
-                  className="manage-btn manage-btn--primary"
-                  onClick={handleAdd}
-                  disabled={addSelected.size === 0}
-                >
-                  Add to tab
-                </button>
-                {addSelected.size > 0 && (
-                  <span className="manage-count">{addSelected.size} selected</span>
-                )}
-              </div>
-            )}
           </div>
           {unroutedPages.length === 0 ? (
             <div className="manage-empty">
               <p>All available pages are already in the navigation.</p>
             </div>
           ) : (
-            <ul className="manage-list">
-              {unroutedPages.map((page) => (
-                <li key={page.key}>
-                  <label className="manage-card">
-                    <input
-                      type="checkbox"
-                      checked={addSelected.has(page.key)}
-                      onChange={() => toggleAdd(page.key)}
-                      className="manage-card-checkbox"
-                    />
-                    <span className="manage-card-label">{page.label}</span>
-                    <span className="manage-card-path">{page.path}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
+            <div className="manage-add-form">
+              <label className="manage-form-label">
+                Page to add
+                <select
+                  className="manage-select"
+                  value={dropdownPageKey}
+                  onChange={handleDropdownChange}
+                  aria-label="Select page to add"
+                >
+                  <option value="">— Select a page —</option>
+                  {unroutedPages.map((page) => (
+                    <option key={page.key} value={page.key}>
+                      {page.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {dropdownPageKey && (
+                <label className="manage-form-label">
+                  Element name (display in nav)
+                  <input
+                    type="text"
+                    className="manage-input"
+                    placeholder="e.g. My Dashboard"
+                    value={elementName}
+                    onChange={(e) => setElementName(e.target.value)}
+                    aria-label="Display name"
+                  />
+                </label>
+              )}
+              <button
+                type="button"
+                className="manage-btn manage-btn--primary"
+                onClick={handleAdd}
+                disabled={!dropdownPageKey}
+              >
+                Add to tab
+              </button>
+            </div>
           )}
         </section>
 
@@ -216,7 +213,6 @@ function GlobalNavPage() {
                       className="manage-card-checkbox"
                     />
                     <span className="manage-card-label">{page.label}</span>
-                    <span className="manage-card-path">{page.path}</span>
                   </label>
                 </li>
               ))}
