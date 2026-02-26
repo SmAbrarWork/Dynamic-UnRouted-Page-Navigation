@@ -55,6 +55,122 @@ body {
   color: #fff;
 }
 
+/* Burger header (bar with menu icon) */
+.nav--burger-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+}
+
+.nav-burger-brand {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.nav-burger-btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.nav-burger-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.nav-burger-btn[aria-expanded="true"] .nav-burger-icon:nth-child(1) {
+  transform: translateY(8px) rotate(45deg);
+}
+
+.nav-burger-btn[aria-expanded="true"] .nav-burger-icon:nth-child(2) {
+  opacity: 0;
+}
+
+.nav-burger-btn[aria-expanded="true"] .nav-burger-icon:nth-child(3) {
+  transform: translateY(-8px) rotate(-45deg);
+}
+
+.nav-burger-icon {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: #fff;
+  border-radius: 1px;
+  transition: transform 0.2s, opacity 0.2s;
+}
+
+/* Burger overlay (backdrop) */
+.nav-burger-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 100;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s, visibility 0.2s;
+}
+
+.nav-burger-overlay--open {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Burger drawer (slide-out menu) */
+.nav-burger-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 280px;
+  max-width: 85vw;
+  height: 100vh;
+  background: #1e293b;
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.2);
+  z-index: 101;
+  transform: translateX(100%);
+  transition: transform 0.25s ease-out;
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-burger-drawer--open {
+  transform: translateX(0);
+}
+
+.nav-burger-drawer .link {
+  display: block;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.nav-burger-drawer .nav-right {
+  margin: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.nav-burger-drawer-inner {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.nav-burger-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
 .main {
   flex: 1;
   padding: 2rem 1.5rem;
@@ -363,6 +479,36 @@ body {
   color: #64748b;
   margin: 0 0 1rem 0;
   line-height: 1.4;
+}
+
+.manage-layout-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.manage-layout-btn {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.manage-layout-btn:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.manage-layout-btn.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
 }
 
 .manage-section-toolbar {

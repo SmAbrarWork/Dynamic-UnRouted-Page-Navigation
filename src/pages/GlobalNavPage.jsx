@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useDynamicRoutes } from '../context/DynamicRoutesContext'
+import { useDynamicRoutes } from '../context/useDynamicRoutes'
 
 function GlobalNavPage() {
   const {
@@ -9,9 +9,12 @@ function GlobalNavPage() {
     addTabGroup,
     removePagesFromNav,
     getPageByKey,
+    navLayout,
+    setNavLayout,
   } = useDynamicRoutes()
 
   const [dropdownPageKey, setDropdownPageKey] = useState('')
+  const [routeName, setRouteName] = useState('')
   const [elementName, setElementName] = useState('')
   const [removeSelected, setRemoveSelected] = useState(new Set())
   const [message, setMessage] = useState(null)
@@ -22,8 +25,10 @@ function GlobalNavPage() {
     setDropdownPageKey(key)
     if (key) {
       const p = getPageByKey(key)
+      setRouteName(p ? p.path.replace(/^\//, '') : key.toLowerCase())
       setElementName(p ? p.label : key)
     } else {
+      setRouteName('')
       setElementName('')
     }
   }
@@ -48,16 +53,17 @@ function GlobalNavPage() {
       return
     }
     const p = getPageByKey(dropdownPageKey)
-    const path = p ? p.path.replace(/^\//, '') : dropdownPageKey.toLowerCase()
+    const path = routeName.trim().replace(/^\//, '') || (p ? p.path.replace(/^\//, '') : dropdownPageKey.toLowerCase())
     const label = elementName.trim() || p?.label || dropdownPageKey
     addTabGroup([{ pageKey: dropdownPageKey, path, label }])
     setMessage({
       type: 'success',
-      text: `Added "${label}" to the navigation.`,
+      text: `Added "${label}" to the navigation at /${path}.`,
       pageKeys: [dropdownPageKey],
       navigatePath: '/' + path,
     })
     setDropdownPageKey('')
+    setRouteName('')
     setElementName('')
   }
 
@@ -81,7 +87,7 @@ function GlobalNavPage() {
       <header className="manage-page-header">
         <h1 className="manage-page-title">Manage pages</h1>
         <p className="manage-page-subtitle">
-          Add or remove pages from the main navigation. Assign a display name when adding.
+          Add or remove pages from the main navigation. Assign route path and display name when adding.
         </p>
       </header>
 
@@ -116,9 +122,36 @@ function GlobalNavPage() {
       <div className="manage-sections">
         <section className="manage-section">
           <div className="manage-section-head">
+            <h2 className="manage-section-title">Navigation layout</h2>
+            <p className="manage-section-desc">
+              Choose how the main navigation appears: horizontal bar or burger menu.
+            </p>
+          </div>
+          <div className="manage-layout-toggle">
+            <button
+              type="button"
+              className={`manage-layout-btn ${navLayout === 'horizontal' ? 'active' : ''}`}
+              onClick={() => setNavLayout('horizontal')}
+              aria-pressed={navLayout === 'horizontal'}
+            >
+              Horizontal
+            </button>
+            <button
+              type="button"
+              className={`manage-layout-btn ${navLayout === 'burger' ? 'active' : ''}`}
+              onClick={() => setNavLayout('burger')}
+              aria-pressed={navLayout === 'burger'}
+            >
+              Burger
+            </button>
+          </div>
+        </section>
+
+        <section className="manage-section">
+          <div className="manage-section-head">
             <h2 className="manage-section-title">Add to navigation</h2>
             <p className="manage-section-desc">
-              Choose an unrouted page from the dropdown, set the display name, then add it to the tab bar.
+              Choose an unrouted page from the dropdown, set the route path and display name, then add it to the tab bar.
             </p>
           </div>
           {unroutedPages.length === 0 ? (
@@ -144,17 +177,31 @@ function GlobalNavPage() {
                 </select>
               </label>
               {dropdownPageKey && (
-                <label className="manage-form-label">
-                  Element name (display in nav)
-                  <input
-                    type="text"
-                    className="manage-input"
-                    placeholder="e.g. My Dashboard"
-                    value={elementName}
-                    onChange={(e) => setElementName(e.target.value)}
-                    aria-label="Display name"
-                  />
-                </label>
+                <>
+                  <label className="manage-form-label">
+                    Route name (URL path)
+                    <input
+                      type="text"
+                      className="manage-input"
+                      placeholder="e.g. my-dashboard"
+                      value={routeName}
+                      onChange={(e) => setRouteName(e.target.value)}
+                      aria-label="Route name"
+                    />
+                    <span className="manage-form-hint">Route will work at /{routeName || '…'}</span>
+                  </label>
+                  <label className="manage-form-label">
+                    Element name (display in nav)
+                    <input
+                      type="text"
+                      className="manage-input"
+                      placeholder="e.g. My Dashboard"
+                      value={elementName}
+                      onChange={(e) => setElementName(e.target.value)}
+                      aria-label="Display name"
+                    />
+                  </label>
+                </>
               )}
               <button
                 type="button"

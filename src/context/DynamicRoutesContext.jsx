@@ -1,9 +1,18 @@
-import { createContext, useContext, useMemo, useCallback, useState, useEffect } from 'react'
+import { useMemo, useCallback, useState, useEffect } from 'react'
 import { pageRegistry, getPageByKey, allUnroutedKeys } from '../data/pageRegistry'
+import { DynamicRoutesContext } from './dynamicRoutesContext'
 
 const STORAGE_KEY = 'page-navigation-tab-groups'
+const NAV_LAYOUT_KEY = 'nav-layout'
 
-const DynamicRoutesContext = createContext(null)
+function loadNavLayout() {
+  try {
+    const v = localStorage.getItem(NAV_LAYOUT_KEY)
+    return v === 'burger' ? 'burger' : 'horizontal'
+  } catch {
+    return 'horizontal'
+  }
+}
 
 function migrateGroup(g) {
   if (g.pages && Array.isArray(g.pages)) return g
@@ -41,10 +50,19 @@ function saveTabGroups(groups) {
 
 export function DynamicRoutesProvider({ children }) {
   const [tabGroups, setTabGroups] = useState(loadTabGroups)
+  const [navLayout, setNavLayoutState] = useState(loadNavLayout)
 
   useEffect(() => {
     saveTabGroups(tabGroups)
   }, [tabGroups])
+
+  useEffect(() => {
+    localStorage.setItem(NAV_LAYOUT_KEY, navLayout)
+  }, [navLayout])
+
+  const setNavLayout = useCallback((value) => {
+    setNavLayoutState(value === 'burger' ? 'burger' : 'horizontal')
+  }, [])
 
   const pageKeysInTabGroups = useMemo(() => {
     const set = new Set()
@@ -131,8 +149,10 @@ export function DynamicRoutesProvider({ children }) {
       getGroupByPageKey,
       pageRegistry,
       getPageByKey,
+      navLayout,
+      setNavLayout,
     }),
-    [tabGroups, unroutedPages, pagesInNav, addTabGroup, removeTabGroup, removePagesFromNav, getGroupByPageKey]
+    [tabGroups, unroutedPages, pagesInNav, addTabGroup, removeTabGroup, removePagesFromNav, getGroupByPageKey, navLayout, setNavLayout]
   )
 
   return (
@@ -140,10 +160,4 @@ export function DynamicRoutesProvider({ children }) {
       {children}
     </DynamicRoutesContext.Provider>
   )
-}
-
-export function useDynamicRoutes() {
-  const ctx = useContext(DynamicRoutesContext)
-  if (!ctx) throw new Error('useDynamicRoutes must be used within DynamicRoutesProvider')
-  return ctx
 }

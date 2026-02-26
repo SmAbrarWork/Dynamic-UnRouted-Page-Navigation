@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom'
-import { DynamicRoutesProvider, useDynamicRoutes } from './context/DynamicRoutesContext'
+import { DynamicRoutesProvider } from './context/DynamicRoutesContext'
+import { useDynamicRoutes } from './context/useDynamicRoutes'
 import Layout from './components/Layout'
 import TabGroupLayout from './components/TabGroupLayout'
 import Home from './pages/Home'
